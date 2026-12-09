@@ -1,26 +1,28 @@
+package com.example.aggloggen
+
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.aggloggen.EggEntry
-import com.example.aggloggen.EggEntryViewModel
 
-
-// Skärmen med fält, knapp och lista
 @Composable
 fun EggEntryScreen(viewModel: EggEntryViewModel = viewModel()) {
 
@@ -36,7 +38,6 @@ fun EggEntryScreen(viewModel: EggEntryViewModel = viewModel()) {
             .safeDrawingPadding()
             .padding(16.dp)
     ) {
-
         Text(
             "Äggloggen",
             style = MaterialTheme.typography.headlineMedium
@@ -54,21 +55,17 @@ fun EggEntryScreen(viewModel: EggEntryViewModel = viewModel()) {
             label = { Text("Antal ägg") }
         )
 
+        // Sparar en ny äggregistrering
         Button(onClick = {
-
-            // Skapar en ny äggregistrering
             val eggEntry = EggEntry(
                 date = date,
                 eggCount = eggCount.toIntOrNull() ?: 0
             )
 
-            // Skickar registreringen till ViewModel
             viewModel.addEggEntry(eggEntry)
 
-            // Tömmer textfälten
             date = ""
             eggCount = ""
-
         }) {
             Text("Spara")
         }
@@ -76,7 +73,25 @@ fun EggEntryScreen(viewModel: EggEntryViewModel = viewModel()) {
         // Visar alla äggregistreringar
         LazyColumn {
             items(eggEntries) { eggEntry ->
-                Text("${eggEntry.date}: ${eggEntry.eggCount} ägg")
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "${eggEntry.date}: ${eggEntry.eggCount} ägg",
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    // Tar bort den valda registreringen
+                    TextButton(
+                        onClick = {
+                            viewModel.deleteEggEntry(eggEntry)
+                        }
+                    ) {
+                        Text("Ta bort")
+                    }
+                }
             }
         }
     }

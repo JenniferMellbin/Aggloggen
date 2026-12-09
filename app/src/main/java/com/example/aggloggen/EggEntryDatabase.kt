@@ -1,19 +1,18 @@
 package com.example.aggloggen
 
+import android.content.Context
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.Delete
 import androidx.room.Query
-import kotlinx.coroutines.flow.Flow
-import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import kotlinx.coroutines.flow.Flow
 
-
-
-// Tabellen: en rad för varje äggregistrering
+// Tabellen med äggregistreringar
 @Entity(tableName = "egg_entries")
 data class EggEntry(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
@@ -32,8 +31,13 @@ interface EggEntryDao {
     // Lägger till en äggregistrering
     @Insert
     suspend fun insert(eggEntry: EggEntry)
+
+    // Tar bort en äggregistrering
+    @Delete
+    suspend fun delete(eggEntry: EggEntry)
 }
-// Databasen: knyter ihop tabellen och frågorna
+
+// Databasen
 @Database(entities = [EggEntry::class], version = 1)
 abstract class EggEntryDatabase : RoomDatabase() {
 
