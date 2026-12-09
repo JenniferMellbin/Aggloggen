@@ -32,4 +32,11 @@ class EggEntryViewModel(application: Application) : AndroidViewModel(application
             dao.delete(eggEntry)
         }
     }
+
+    // Ökar antalet ägg med ett
+    fun incrementEggCount(id: Int) {
+        viewModelScope.launch {
+            dao.incrementEggCount(id)
+        }
+    }
 }

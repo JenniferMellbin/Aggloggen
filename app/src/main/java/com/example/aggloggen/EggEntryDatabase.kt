@@ -24,8 +24,8 @@ data class EggEntry(
 @Dao
 interface EggEntryDao {
 
-    // Hämtar alla äggregistreringar
-    @Query("SELECT * FROM egg_entries")
+    // Hämtar registreringar med senaste datum först
+    @Query("SELECT * FROM egg_entries ORDER BY date DESC")
     fun getAll(): Flow<List<EggEntry>>
 
     // Lägger till en äggregistrering
@@ -35,6 +35,10 @@ interface EggEntryDao {
     // Tar bort en äggregistrering
     @Delete
     suspend fun delete(eggEntry: EggEntry)
+
+    // Ökar antalet ägg med ett
+    @Query("UPDATE egg_entries SET eggCount = eggCount + 1 WHERE id = :id")
+    suspend fun incrementEggCount(id: Int)
 }
 
 // Databasen
