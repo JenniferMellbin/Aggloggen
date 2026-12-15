@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.dp
 import androidx.navigation.toRoute
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 
 // Rutt till listskärmen
@@ -54,10 +57,20 @@ fun AppNav() {
             // Hämtar rutten med registreringens id
             val route = backStackEntry.toRoute<DetailRoute>()
 
-            // Visar detaljskärmen med rätt id och vår gemensamma ViewModel
+            // Hämtar och behåller flödet för den valda registreringen
+            val eggEntryFlow = remember(route.eggEntryId) {
+                viewModel.getEggEntry(route.eggEntryId)
+            }
+
+// Läser registreringen och följer förändringar i databasen
+            val eggEntry by eggEntryFlow.collectAsStateWithLifecycle(
+                initialValue = null
+            )
+
+            // Visar den hämtade registreringen på detaljskärmen
             EggEntryDetailScreen(
                 viewModel = viewModel,
-                eggEntryId = route.eggEntryId,
+                eggEntry = eggEntry,
                 onBack = { navController.popBackStack() }
             )
         }

@@ -32,6 +32,11 @@ interface EggEntryDao {
     @Insert
     suspend fun insert(eggEntry: EggEntry)
 
+    // Hämtar en specifik äggregistrering med hjälp av dess id
+    @Query("SELECT * FROM egg_entries WHERE id = :id")
+    fun getById(id: Int): Flow<EggEntry?>
+
+
     // Tar bort en äggregistrering
     @Delete
     suspend fun delete(eggEntry: EggEntry)

@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun EggEntryDetailScreen(
     viewModel: EggEntryViewModel,
-    eggEntryId: Int,
+    eggEntry: EggEntry?,
     onBack: () -> Unit
 ) {
 
@@ -26,8 +26,14 @@ fun EggEntryDetailScreen(
             .padding(16.dp)
     ) {
 
-        // Visar registreringens id
-        Text("Registreringens ID: $eggEntryId")
+        // Kontrollerar om registreringen finns
+        if (eggEntry == null) {
+            Text("Registreringen finns inte")
+        } else {
+            // Visar informationen från databasen
+            Text("Datum: ${eggEntry.date}")
+            Text("Antal ägg: ${eggEntry.eggCount}")
+        }
 
         // Knapp för att gå tillbaka
         Button(onClick = onBack) {

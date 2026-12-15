@@ -6,6 +6,9 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.Flow
+
+
 
 class EggEntryViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -25,6 +28,8 @@ class EggEntryViewModel(application: Application) : AndroidViewModel(application
             dao.insert(eggEntry)
         }
     }
+    // Hämtar en specifik äggregistrering från databasen
+    fun getEggEntry(id: Int): Flow<EggEntry?> = dao.getById(id)
 
     // Tar bort en äggregistrering
     fun deleteEggEntry(eggEntry: EggEntry) {
