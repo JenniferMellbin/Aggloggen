@@ -22,7 +22,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import android.app.DatePickerDialog
 import androidx.compose.ui.platform.LocalContext
 import java.util.Calendar
@@ -30,8 +29,7 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 import androidx.compose.foundation.clickable
 
-
-// Appens färger
+// Appens gemensamma färger
 val Cream = Color(0xFFFFF3D9)
 val DarkGreen = Color(0xFF202E1D)
 val OliveGreen = Color(0xFF788B36)
@@ -43,50 +41,230 @@ fun EggEntryScreen(
     onItemClick: (Int) -> Unit
 ) {
 
+    // Hämtar registreringarna från ViewModel
     val eggEntries by viewModel.eggEntries.collectAsStateWithLifecycle()
 
     // Hämtar information om appens miljö
     val context = LocalContext.current
 
-// Hämtar dagens datum
+    // Hämtar dagens datum
     val calendar = Calendar.getInstance()
+    val today = Calendar.getInstance()
 
-// Datumformat för databasen
+    // Datumformat för databasen
     val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
 
-// Förväljer dagens datum
+    // Förväljer dagens datum
     var date by remember {
         mutableStateOf(dateFormat.format(calendar.time))
     }
 
-// Håller reda på antal ägg
-    var eggCount by remember { mutableStateOf("") }
-
-    // Hämtar början av den aktuella veckan
-    val weekStart = Calendar.getInstance().apply {
-        firstDayOfWeek = Calendar.MONDAY
-        set(Calendar.DAY_OF_WEEK, Calendar.MONDAY)
+    // Håller reda på antal ägg
+    var eggCount by remember {
+        mutableStateOf("")
     }
 
-// Skapar en lista med veckans sju datum
+    // Håller reda på vald tidsperiod
+    var selectedPeriod by remember {
+        mutableStateOf("1 vecka")
+    }
+
+    // Hämtar måndagen i den aktuella veckan
+    val weekStart = Calendar.getInstance().apply {
+        val daysSinceMonday =
+            (get(Calendar.DAY_OF_WEEK) + 5) % 7
+
+        add(Calendar.DAY_OF_MONTH, -daysSinceMonday)
+    }
+
+    // Skapar en lista med veckans sju datum
     val weekDates = (0..6).map { day ->
         val dayCalendar = weekStart.clone() as Calendar
         dayCalendar.add(Calendar.DAY_OF_MONTH, day)
         dateFormat.format(dayCalendar.time)
     }
 
-// Räknar antalet ägg för varje veckodag
+    // Räknar antalet ägg för varje veckodag
     val dailyEggCounts = weekDates.map { weekDate ->
         eggEntries
             .filter { it.date == weekDate }
             .sumOf { it.eggCount }
     }
 
-// Räknar veckans totala antal ägg
+    // Räknar veckans totala antal ägg
     val weeklyTotal = dailyEggCounts.sum()
 
-// Räknar alla registrerade ägg
+    // Räknar alla registrerade ägg
     val totalEggs = eggEntries.sumOf { it.eggCount }
+
+    // Hämtar första dagen i den aktuella månaden
+    val monthStart = Calendar.getInstance().apply {
+        set(Calendar.DAY_OF_MONTH, 1)
+    }
+
+    // Hämtar antal dagar i den aktuella månaden
+    val daysInMonth =
+        today.getActualMaximum(Calendar.DAY_OF_MONTH)
+
+    // Bestämmer antal staplar i diagrammet
+    val chartPeriods = when (selectedPeriod) {
+        "1 vecka" -> 7
+        "1 månad" -> (daysInMonth + 6) / 7
+        "6 mån" -> 6
+        "1 år" -> 12
+        else -> 7
+    }
+
+    // Skapar datumintervall för diagrammets staplar
+    val chartRanges = (0 until chartPeriods).map { index ->
+
+        val start = today.clone() as Calendar
+        val end = today.clone() as Calendar
+
+        when (selectedPeriod) {
+
+            // Visar måndag till söndag
+            "1 vecka" -> {
+                start.time = weekStart.time
+                start.add(Calendar.DAY_OF_MONTH, index)
+
+                end.time = start.time
+            }
+
+            // Visar hela den aktuella månaden
+            "1 månad" -> {
+                start.time = monthStart.time
+                start.add(Calendar.DAY_OF_MONTH, index * 7)
+
+                end.time = start.time
+                end.add(Calendar.DAY_OF_MONTH, 6)
+
+                // Stannar vid månadens sista dag
+                if (
+                    end.get(Calendar.MONTH) !=
+                    start.get(Calendar.MONTH)
+                ) {
+                    end.time = start.time
+                    end.set(Calendar.DAY_OF_MONTH, daysInMonth)
+                }
+            }
+
+            // Visar hela kalendermånader bakåt
+            "6 mån", "1 år" -> {
+                start.time = monthStart.time
+
+                start.add(
+                    Calendar.MONTH,
+                    -(chartPeriods - 1 - index)
+                )
+
+                end.time = start.time
+
+                end.set(
+                    Calendar.DAY_OF_MONTH,
+                    end.getActualMaximum(Calendar.DAY_OF_MONTH)
+                )
+            }
+        }
+
+        dateFormat.format(start.time) to
+                dateFormat.format(end.time)
+    }
+
+    // Räknar antalet ägg inom varje datumintervall
+    val chartEggCounts = chartRanges.map { (start, end) ->
+        eggEntries
+            .filter { it.date in start..end }
+            .sumOf { it.eggCount }
+    }
+
+    // Räknar totalt antal ägg under vald period
+    val chartTotal = chartEggCounts.sum()
+
+    // Skapar rubriker för diagrammets staplar
+    val chartLabels = chartRanges.mapIndexed { index, (start, end) ->
+
+        when (selectedPeriod) {
+
+            "1 vecka" -> {
+                listOf(
+                    "Mån", "Tis", "Ons", "Tor",
+                    "Fre", "Lör", "Sön"
+                )[index]
+            }
+
+            "1 månad" -> {
+                val startDay = start.takeLast(2).toInt()
+                val endDay = end.takeLast(2).toInt()
+
+                "$startDay-$endDay"
+            }
+
+            else -> {
+                val formatter = SimpleDateFormat(
+                    "MMM",
+                    Locale("sv", "SE")
+                )
+
+                dateFormat.parse(start)?.let {
+                    formatter.format(it).removeSuffix(".")
+                } ?: start
+            }
+        }
+    }
+
+    // Skapar en rubrik för den valda tidsperioden
+    val chartPeriodText = when (selectedPeriod) {
+
+        "1 vecka" -> {
+            val formatter = SimpleDateFormat(
+                "d MMM",
+                Locale("sv", "SE")
+            )
+
+            val startDate = dateFormat.parse(
+                chartRanges.first().first
+            )
+
+            val endDate = dateFormat.parse(
+                chartRanges.last().second
+            )
+
+            if (startDate != null && endDate != null) {
+                "${formatter.format(startDate)} - ${formatter.format(endDate)}"
+            } else {
+                "Denna vecka"
+            }
+        }
+
+        "1 månad" -> {
+            SimpleDateFormat(
+                "MMMM yyyy",
+                Locale("sv", "SE")
+            ).format(today.time)
+        }
+
+        else -> {
+            val formatter = SimpleDateFormat(
+                "MMM yyyy",
+                Locale("sv", "SE")
+            )
+
+            val startDate = dateFormat.parse(
+                chartRanges.first().first
+            )
+
+            val endDate = dateFormat.parse(
+                chartRanges.last().second
+            )
+
+            if (startDate != null && endDate != null) {
+                "${formatter.format(startDate)} - ${formatter.format(endDate)}"
+            } else {
+                selectedPeriod
+            }
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
 
@@ -138,6 +316,7 @@ fun EggEntryScreen(
                     Row(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+
                         Image(
                             painter = painterResource(R.drawable.leaf_left),
                             contentDescription = null,
@@ -161,7 +340,6 @@ fun EggEntryScreen(
                 }
             }
 
-
             // Summering av veckans ägg och totalt antal ägg
             item {
                 Row(
@@ -177,10 +355,12 @@ fun EggEntryScreen(
                             containerColor = OliveGreen.copy(alpha = 0.9f)
                         )
                     ) {
+
                         Row(
                             modifier = Modifier.padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+
                             Image(
                                 painter = painterResource(R.drawable.weekly_eggs),
                                 contentDescription = null,
@@ -190,6 +370,7 @@ fun EggEntryScreen(
                             Spacer(modifier = Modifier.width(6.dp))
 
                             Column {
+
                                 Text(
                                     text = "Denna vecka",
                                     color = Cream,
@@ -215,10 +396,12 @@ fun EggEntryScreen(
                             containerColor = DarkGreen.copy(alpha = 0.93f)
                         )
                     ) {
+
                         Row(
                             modifier = Modifier.padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+
                             Image(
                                 painter = painterResource(R.drawable.egg_icon),
                                 contentDescription = null,
@@ -228,6 +411,7 @@ fun EggEntryScreen(
                             Spacer(modifier = Modifier.width(6.dp))
 
                             Column {
+
                                 Text(
                                     text = "Totalt sedan start",
                                     color = Cream,
@@ -246,7 +430,8 @@ fun EggEntryScreen(
                     }
                 }
             }
-// Diagram över veckans äggskörd
+
+            // Diagram över äggskörden
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -255,11 +440,13 @@ fun EggEntryScreen(
                         containerColor = DarkGreen.copy(alpha = 0.93f)
                     )
                 ) {
+
                     Column(
                         modifier = Modifier.padding(12.dp)
                     ) {
+
                         Text(
-                            text = "Veckans äggskörd",
+                            text = "Din äggskörd",
                             color = Cream,
                             fontSize = 16.sp,
                             fontFamily = FontFamily.Serif,
@@ -268,42 +455,108 @@ fun EggEntryScreen(
 
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        // Veckodagarnas namn
-                        val weekdays = listOf(
-                            "Mån", "Tis", "Ons", "Tor", "Fre", "Lör", "Sön"
+                        // Knappar för att välja tidsperiod
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+
+                            listOf(
+                                "1 vecka",
+                                "1 månad",
+                                "6 mån",
+                                "1 år"
+                            ).forEach { period ->
+
+                                Button(
+                                    onClick = {
+                                        selectedPeriod = period
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(8.dp),
+                                    contentPadding = PaddingValues(4.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor =
+                                            if (selectedPeriod == period)
+                                                OliveGreen
+                                            else
+                                                DarkGreen,
+                                        contentColor = Cream
+                                    )
+                                ) {
+
+                                    Text(
+                                        text = period,
+                                        fontSize = 11.sp,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        // Visar datumintervallet
+                        Text(
+                            text = chartPeriodText,
+                            color = Cream.copy(alpha = 0.8f),
+                            fontSize = 12.sp
                         )
 
-                        // Veckans högsta antal ägg
-                        val maxEggs = (dailyEggCounts.maxOrNull() ?: 0)
-                            .coerceAtLeast(1)
+                        // Visar totalt antal ägg under perioden
+                        Text(
+                            text = "$chartTotal ägg",
+                            color = Cream,
+                            fontSize = 26.sp,
+                            fontFamily = FontFamily.Serif,
+                            fontWeight = FontWeight.Bold
+                        )
 
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        // Hämtar diagrammets högsta antal ägg
+                        val maxEggs =
+                            (chartEggCounts.maxOrNull() ?: 0)
+                                .coerceAtLeast(1)
+
+                        // Visar diagrammets staplar
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceEvenly,
                             verticalAlignment = Alignment.Bottom
                         ) {
-                            dailyEggCounts.forEachIndexed { index, count ->
+
+                            chartEggCounts.forEachIndexed { index, count ->
 
                                 Column(
                                     modifier = Modifier.weight(1f),
-                                    horizontalAlignment = Alignment.CenterHorizontally
+                                    horizontalAlignment =
+                                        Alignment.CenterHorizontally
                                 ) {
-                                    // Antal ägg
+
+                                    // Antal ägg ovanför stapeln
                                     Text(
                                         text = count.toString(),
                                         color = Cream,
-                                        fontSize = 12.sp
+                                        fontSize =
+                                            if (selectedPeriod == "1 år")
+                                                9.sp
+                                            else
+                                                12.sp,
+                                        maxLines = 1
                                     )
 
                                     Spacer(modifier = Modifier.height(4.dp))
 
-                                    // Stapel
+                                    // Diagrammets stapel
                                     Box(
                                         modifier = Modifier
-                                            .width(22.dp)
+                                            .fillMaxWidth(0.65f)
                                             .height(
-                                                (count.toFloat() / maxEggs * 40)
-                                                    .coerceAtLeast(3f).dp
+                                                (
+                                                        count.toFloat() /
+                                                                maxEggs * 60
+                                                        ).coerceAtLeast(3f).dp
                                             )
                                             .background(
                                                 color = OliveGreen,
@@ -313,11 +566,16 @@ fun EggEntryScreen(
 
                                     Spacer(modifier = Modifier.height(4.dp))
 
-                                    // Veckodag
+                                    // Datum, veckodag eller månad
                                     Text(
-                                        text = weekdays[index],
+                                        text = chartLabels[index],
                                         color = Cream,
-                                        fontSize = 11.sp
+                                        fontSize =
+                                            if (selectedPeriod == "1 år")
+                                                9.sp
+                                            else
+                                                11.sp,
+                                        maxLines = 1
                                     )
                                 }
                             }
@@ -341,6 +599,7 @@ fun EggEntryScreen(
                         containerColor = DarkGreen.copy(alpha = 0.93f)
                     )
                 ) {
+
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -357,7 +616,10 @@ fun EggEntryScreen(
                         // Datumväljare
                         OutlinedButton(
                             onClick = {
-                                val selectedCalendar = Calendar.getInstance()
+
+                                val selectedCalendar =
+                                    Calendar.getInstance()
+
                                 dateFormat.parse(date)?.let {
                                     selectedCalendar.time = it
                                 }
@@ -365,8 +627,12 @@ fun EggEntryScreen(
                                 DatePickerDialog(
                                     context,
                                     { _, year, month, day ->
+
                                         calendar.set(year, month, day)
-                                        date = dateFormat.format(calendar.time)
+
+                                        date = dateFormat.format(
+                                            calendar.time
+                                        )
                                     },
                                     selectedCalendar.get(Calendar.YEAR),
                                     selectedCalendar.get(Calendar.MONTH),
@@ -381,6 +647,7 @@ fun EggEntryScreen(
                                 contentColor = Cream
                             )
                         ) {
+
                             Image(
                                 painter = painterResource(R.drawable.calendar_icon),
                                 contentDescription = null,
@@ -391,8 +658,12 @@ fun EggEntryScreen(
 
                             Text(
                                 text = dateFormat.parse(date)?.let {
-                                    SimpleDateFormat("d MMMM yyyy", Locale("sv", "SE"))
-                                        .format(it)
+
+                                    SimpleDateFormat(
+                                        "d MMMM yyyy",
+                                        Locale("sv", "SE")
+                                    ).format(it)
+
                                 } ?: date,
                                 modifier = Modifier.weight(1f),
                                 fontSize = 16.sp
@@ -405,18 +676,21 @@ fun EggEntryScreen(
                             )
                         }
 
-
-
-                        // Antal ägg
+                        // Textfält för antal ägg
                         OutlinedTextField(
                             value = eggCount,
-                            onValueChange = { eggCount = it },
-                            label = { Text("Antal ägg") },
+                            onValueChange = {
+                                eggCount = it
+                            },
+                            label = {
+                                Text("Antal ägg")
+                            },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = KeyboardType.Number
                             ),
                             leadingIcon = {
+
                                 Image(
                                     painter = painterResource(R.drawable.egg_icon),
                                     contentDescription = null,
@@ -436,9 +710,10 @@ fun EggEntryScreen(
                             )
                         )
 
-                        // Sparaknapp
+                        // Sparar en ny äggregistrering
                         Button(
                             onClick = {
+
                                 val eggEntry = EggEntry(
                                     date = date,
                                     eggCount = eggCount.toIntOrNull() ?: 0
@@ -446,7 +721,11 @@ fun EggEntryScreen(
 
                                 viewModel.addEggEntry(eggEntry)
 
-                                date = dateFormat.format(Calendar.getInstance().time)
+                                // Återställer formuläret
+                                date = dateFormat.format(
+                                    Calendar.getInstance().time
+                                )
+
                                 eggCount = ""
                             },
                             modifier = Modifier
@@ -458,6 +737,7 @@ fun EggEntryScreen(
                                 contentColor = Cream
                             )
                         ) {
+
                             Image(
                                 painter = painterResource(R.drawable.save_icon),
                                 contentDescription = null,
@@ -477,8 +757,9 @@ fun EggEntryScreen(
                 }
             }
 
-            // Rubrik för listan
+            // Rubrik för historiken
             item {
+
                 Text(
                     text = "Tidigare registreringar",
                     color = Cream,
@@ -507,6 +788,7 @@ fun EggEntryScreen(
                         containerColor = DarkGreen.copy(alpha = 0.92f)
                     )
                 ) {
+
                     Row(
                         modifier = Modifier.padding(10.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -523,6 +805,8 @@ fun EggEntryScreen(
                         Column(
                             modifier = Modifier.weight(1f)
                         ) {
+
+                            // Visar antal ägg
                             Text(
                                 text = "${eggEntry.eggCount} ägg",
                                 color = Cream,
@@ -531,15 +815,19 @@ fun EggEntryScreen(
                                 fontWeight = FontWeight.Bold
                             )
 
+                            // Visar registreringens datum
                             Text(
                                 text = eggEntry.date,
                                 color = Cream,
                                 fontSize = 14.sp
                             )
+
                             // Visar anteckningen om det finns någon
                             if (eggEntry.notes.isNotBlank()) {
 
-                                Spacer(modifier = Modifier.height(6.dp))
+                                Spacer(
+                                    modifier = Modifier.height(6.dp)
+                                )
 
                                 Text(
                                     text = eggEntry.notes,
@@ -550,7 +838,7 @@ fun EggEntryScreen(
                             }
                         }
 
-                        // Ökar antalet ägg
+                        // Ökar antalet ägg med ett
                         Button(
                             onClick = {
                                 viewModel.incrementEggCount(eggEntry.id)
@@ -562,6 +850,7 @@ fun EggEntryScreen(
                             shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(10.dp)
                         ) {
+
                             Text(
                                 text = "+1",
                                 fontSize = 20.sp,
@@ -575,6 +864,7 @@ fun EggEntryScreen(
                                 viewModel.deleteEggEntry(eggEntry)
                             }
                         ) {
+
                             Image(
                                 painter = painterResource(R.drawable.trash_icon),
                                 contentDescription = "Ta bort",
