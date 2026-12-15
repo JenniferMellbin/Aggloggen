@@ -32,10 +32,10 @@ import androidx.compose.foundation.clickable
 
 
 // Appens färger
-private val Cream = Color(0xFFFFF3D9)
-private val DarkGreen = Color(0xFF202E1D)
-private val OliveGreen = Color(0xFF788B36)
-private val BorderColor = Color(0xFF9BA585)
+val Cream = Color(0xFFFFF3D9)
+val DarkGreen = Color(0xFF202E1D)
+val OliveGreen = Color(0xFF788B36)
+val BorderColor = Color(0xFF9BA585)
 
 @Composable
 fun EggEntryScreen(
@@ -536,6 +536,18 @@ fun EggEntryScreen(
                                 color = Cream,
                                 fontSize = 14.sp
                             )
+                            // Visar anteckningen om det finns någon
+                            if (eggEntry.notes.isNotBlank()) {
+
+                                Spacer(modifier = Modifier.height(6.dp))
+
+                                Text(
+                                    text = eggEntry.notes,
+                                    color = Cream.copy(alpha = 0.8f),
+                                    fontSize = 13.sp,
+                                    fontStyle = FontStyle.Italic
+                                )
+                            }
                         }
 
                         // Ökar antalet ägg
