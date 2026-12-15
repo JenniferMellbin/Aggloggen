@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import java.util.Calendar
 import java.text.SimpleDateFormat
 import java.util.Locale
+import androidx.compose.foundation.clickable
 
 
 // Appens färger
@@ -37,7 +38,10 @@ private val OliveGreen = Color(0xFF788B36)
 private val BorderColor = Color(0xFF9BA585)
 
 @Composable
-fun EggEntryScreen(viewModel: EggEntryViewModel = viewModel()) {
+fun EggEntryScreen(
+    viewModel: EggEntryViewModel,
+    onItemClick: (Int) -> Unit
+) {
 
     val eggEntries by viewModel.eggEntries.collectAsStateWithLifecycle()
 
@@ -490,6 +494,9 @@ fun EggEntryScreen(viewModel: EggEntryViewModel = viewModel()) {
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .clickable {
+                            onItemClick(eggEntry.id)
+                        }
                         .border(
                             1.dp,
                             BorderColor,
