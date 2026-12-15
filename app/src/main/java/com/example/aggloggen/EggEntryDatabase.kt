@@ -11,13 +11,17 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import kotlinx.coroutines.flow.Flow
+import androidx.room.Update
+
+
 
 // Tabellen med äggregistreringar
 @Entity(tableName = "egg_entries")
 data class EggEntry(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val date: String,
-    val eggCount: Int
+    val eggCount: Int,
+    val notes: String = ""
 )
 
 // Funktioner för att läsa och skriva i databasen
@@ -35,6 +39,10 @@ interface EggEntryDao {
     // Hämtar en specifik äggregistrering med hjälp av dess id
     @Query("SELECT * FROM egg_entries WHERE id = :id")
     fun getById(id: Int): Flow<EggEntry?>
+
+    // Uppdaterar en befintlig äggregistrering
+    @Update
+    suspend fun update(eggEntry: EggEntry)
 
 
     // Tar bort en äggregistrering

@@ -31,6 +31,13 @@ class EggEntryViewModel(application: Application) : AndroidViewModel(application
     // Hämtar en specifik äggregistrering från databasen
     fun getEggEntry(id: Int): Flow<EggEntry?> = dao.getById(id)
 
+    // Sparar ändringar i en befintlig äggregistrering
+    fun updateEggEntry(eggEntry: EggEntry) {
+        viewModelScope.launch {
+            dao.update(eggEntry)
+        }
+    }
+
     // Tar bort en äggregistrering
     fun deleteEggEntry(eggEntry: EggEntry) {
         viewModelScope.launch {
