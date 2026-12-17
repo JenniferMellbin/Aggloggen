@@ -67,13 +67,15 @@ fun AppNav() {
                 initialValue = null
             )
 
-            // Visar den hämtade registreringen på detaljskärmen
             EggEntryDetailScreen(
                 viewModel = viewModel,
                 eggEntry = eggEntry,
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                onDelete = {
+                    viewModel.deleteEggEntry(it)
+                    navController.popBackStack()
+                }
             )
         }
     }
-
 }

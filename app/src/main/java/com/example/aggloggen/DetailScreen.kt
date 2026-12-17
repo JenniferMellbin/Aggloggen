@@ -1,6 +1,7 @@
 package com.example.aggloggen
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -24,7 +25,8 @@ import androidx.compose.ui.unit.sp
 fun EggEntryDetailScreen(
     viewModel: EggEntryViewModel,
     eggEntry: EggEntry?,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onDelete: (EggEntry) -> Unit
 ) {
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -260,6 +262,38 @@ fun EggEntryDetailScreen(
                                 fontStyle = FontStyle.Italic
                             )
                         }
+
+                        // Tar bort registreringen och går tillbaka
+                        OutlinedButton(
+                            onClick = { onDelete(eggEntry) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp),
+                            shape = RoundedCornerShape(30.dp),
+                            border = BorderStroke(
+                                1.dp,
+                                Color(0xFFB76E6E)
+                            ),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = DarkGreen,
+                                contentColor = Color(0xFFE8A0A0)
+                            )
+                        ) {
+
+                            Image(
+                                painter = painterResource(R.drawable.trash_icon),
+                                contentDescription = "Ta bort",
+                                modifier = Modifier.size(25.dp)
+                            )
+
+                            Spacer(modifier = Modifier.width(10.dp))
+
+                            Text(
+                                text = "Ta bort registrering",
+                                fontSize = 18.sp,
+                                fontFamily = FontFamily.Serif
+                            )
+                        }
                     }
                 }
             }
@@ -275,7 +309,7 @@ fun EggEntryDetailScreen(
                     containerColor = DarkGreen.copy(alpha = 0.93f),
                     contentColor = Cream
                 ),
-                border = androidx.compose.foundation.BorderStroke(
+                border = BorderStroke(
                     1.dp,
                     BorderColor
                 )
