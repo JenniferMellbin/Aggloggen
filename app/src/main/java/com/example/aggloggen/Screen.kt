@@ -38,7 +38,13 @@ val BorderColor = Color(0xFF9BA585)
 @Composable
 fun EggEntryScreen(
     viewModel: EggEntryViewModel,
-    onItemClick: (Int) -> Unit
+
+    // Öppnar detaljskärmen för vald registrering
+    onItemClick: (Int) -> Unit,
+
+    // Öppnar översiktsskärmen
+
+    onStatsClick: () -> Unit
 ) {
 
     // Hämtar registreringarna från ViewModel

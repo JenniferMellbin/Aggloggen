@@ -2,23 +2,16 @@ package com.example.aggloggen
 
 import kotlinx.serialization.Serializable
 import androidx.compose.runtime.Composable
-import androidx.navigation.compose.rememberNavController
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.compose.material3.Text
-import androidx.compose.material3.Button
-import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.unit.dp
-import androidx.navigation.toRoute
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
-
-// Rutt till listskärmen
+// Rutt till startsidan
 @Serializable
 object ListRoute
 
@@ -26,43 +19,47 @@ object ListRoute
 @Serializable
 data class DetailRoute(val eggEntryId: Int)
 
+// Rutt till översiktsskärmen
+@Serializable
+object StatsRoute
+
 @Composable
 fun AppNav() {
 
-    // Hanterar navigationen mellan skärmarna
     val navController = rememberNavController()
 
-    // Gemensam ViewModel för båda skärmarna
+    // Gemensam ViewModel för alla tre skärmar
     val viewModel: EggEntryViewModel = viewModel()
 
-    // Bestämmer vilken skärm som ska visas
     NavHost(
         navController = navController,
         startDestination = ListRoute
     ) {
 
-        // Listskärmen
+        // Startsidan
         composable<ListRoute> {
             EggEntryScreen(
                 viewModel = viewModel,
                 onItemClick = { id ->
                     navController.navigate(DetailRoute(id))
+                },
+                onStatsClick = {
+                    navController.navigate(StatsRoute)
                 }
             )
         }
 
-// Detaljskärmen
+        // Detaljskärmen
         composable<DetailRoute> { backStackEntry ->
 
-            // Hämtar rutten med registreringens id
             val route = backStackEntry.toRoute<DetailRoute>()
 
-            // Hämtar och behåller flödet för den valda registreringen
+            // Hämtar den valda registreringen
             val eggEntryFlow = remember(route.eggEntryId) {
                 viewModel.getEggEntry(route.eggEntryId)
             }
 
-// Läser registreringen och följer förändringar i databasen
+            // Följer förändringar i databasen
             val eggEntry by eggEntryFlow.collectAsStateWithLifecycle(
                 initialValue = null
             )
@@ -70,9 +67,21 @@ fun AppNav() {
             EggEntryDetailScreen(
                 viewModel = viewModel,
                 eggEntry = eggEntry,
-                onBack = { navController.popBackStack() },
+                onBack = {
+                    navController.popBackStack()
+                },
                 onDelete = {
                     viewModel.deleteEggEntry(it)
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        // Översiktsskärmen
+        composable<StatsRoute> {
+            EggEntryStatsScreen(
+                viewModel = viewModel,
+                onBack = {
                     navController.popBackStack()
                 }
             )
